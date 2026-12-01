@@ -12,7 +12,7 @@ is risky · ✅ = decided.
 
 | # | Part | State |
 |---|------|-------|
-| A | F-Droid release (repo public, catalog from the repo, metadata, merge request) | ◐ v2.0.1 released (signed APK on GitHub + website); merge request [!53565](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53565) reopened on 2026-11-25, in review |
+| A | F-Droid release (repo public, catalog from the repo, metadata, merge request) | ◐ v2.1.0 released (signed APK on GitHub + website); merge request [!53565](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/53565) reopened on 2026-11-25, in review, recipe at v2.1.0 |
 
 Legend: ☐ todo · ◐ in progress · ☑ done. Later features have their own plans: premium accounts
 ([ACCOUNTS-PLAN.md](./ACCOUNTS-PLAN.md), was Part B) and end-to-end encryption, which comes
@@ -20,6 +20,12 @@ before them ([E2EE-PLAN.md](./E2EE-PLAN.md), was Part C).
 
 ## Log
 
+- 2026-12-01 — v2.1.0 released; the merge request's recipe points to it (fork commit
+  `ef6f2d1`), pipeline 3135789209 is green (`fdroid build` and `check apk` included) and the
+  description links it. The 18 «Code Quality» findings on the merge request are the
+  pipeline's informational report (permissions, APK size and ABI, store listing per
+  language), not problems; only `INTERNET` and `CAMERA` are marked minor, and both are
+  explained in the listing's permissions line.
 - 2026-11-25 — Merge request !53565 reopened, after the three months of active development
   F-Droid asks for (it was closed on 2026-10-30; the repository started on 2026-08-24).
 - 2026-10-22 — v1.0.2 for the merge request: the review's issuebot reported «Fastlane/Triple-T
