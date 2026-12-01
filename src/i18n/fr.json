@@ -118,6 +118,8 @@
     "invalidNumber": "Certains nombres ne sont pas valides.",
     "ingredientRequired": "Ajoutez au moins un ingrédient avec un nom.",
     "notesLabel": "Notes (facultatif)",
+    "notesMore": "voir plus",
+    "notesLess": "voir moins",
     "modeLabel": "Comment voulez-vous saisir la nutrition ?",
     "modePerIngredient": "Par ingrédient",
     "modePerIngredientHint": "Saisissez les calories, protéines, glucides et lipides de chaque ingrédient et ils s'additionnent tout seuls.",

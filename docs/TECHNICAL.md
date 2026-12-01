@@ -2073,7 +2073,7 @@ On the JVM:
 | `ui/NewProductFieldsTest.kt` | «Idioma del envase»: a new product starts in the app's language and takes the one the AI read; one Open Food Facts has keeps its own |
 | `ui/NewProductViewModelTest.kt` | «Nuevo producto» (mirrors `add-food-new-product.test.tsx`): a photo alone reads nothing until «Rellenar con la IA»; Save without a label photo asks once and «Guardar sin foto» saves; editing doesn't ask; the AI reads the photo waiting on the phone |
 | `ui/GuardedSheetTest.kt` | The meal sheet's handle drags it with the finger (also a tall form, also with edits), it never moves against the finger, a pull at the form's top drags it, and with edits it slides back and asks only once the finger lifts |
-| `ui/MealNotesTest.kt` | A meal's notes on its card show two lines; a tap opens or closes them (mirrors `today-page.test.tsx`) |
+| `ui/MealNotesTest.kt` | A meal's notes on its card: two lines ending in «ver más» when cut, open they end in «ver menos», a tap folds them again; notes that fit say nothing (mirrors `today-page.test.tsx`) |
 | `ui/CopyFromDayTest.kt` | «Copiar de otro día» → search (mirrors `today-page.test.tsx`): a meal of any day found by its name, shown with its day and copied; no match says so |
 | `ui/ValidationTest.kt` | Form limits (same as `src/server/validation.ts`), numbers the form can't read (`isInvalidNumber`), recommendation states, a past day's targets (its profile and weight), measured expenditure, the profile check and the formula inputs behind its «¿Por qué?», sync indicator states (red only for an expired session or a refused change, grey once the server has failed for over an hour), numbers edited with a decimal comma, when «Añadir comida» asks before closing, a meal saved as a template (its content, totals only for «Solo total») |
 | `ui/MethodologyIndexTest.kt` | Metodología's index: the web's groups and ids in the same order, every section of the page in page order, every section another screen opens |
@@ -2445,8 +2445,12 @@ every language (§6). The export file's names are English (a file format, §5.11
   the protein card shows g/kg (of lean mass
   when a cut uses body fat). Same design on the web (`components/nutrition-recommendations.tsx`).
 - **Comidas:** double-tap the date → today; deleting a meal asks first, then offers Undo;
-  a meal's notes show two lines with «…» (`MealNotes`; web `line-clamp-2`), a tap shows them
-  all and another folds them, so a long list doesn't make the card huge;
+  a meal's notes, Instagram-style (`MealNotes` on both): two lines, and when they don't fit
+  a bold «ver más» over the end of the second line, fading the text under it (no «…» of its
+  own: the text's ellipsis shows when its line ends early). A tap opens them, ending in
+  «ver menos»; another folds them. Notes that fit say nothing and ignore taps (web: a plain
+  `<p>`). Whether they fit is measured: Android `hasVisualOverflow` on the folded text, web
+  `scrollHeight > clientHeight` on the clamped span, again on resize (`ResizeObserver`);
   single-ingredient meals don't repeat the numbers of the totals;
   ingredient columns have fixed widths that scale with the font size.
 - **Day navigator** (Comidas and «Copiar de otro día», web and Android): the arrows stay

@@ -118,6 +118,8 @@
     "invalidNumber": "Einige Zahlen sind ungültig.",
     "ingredientRequired": "Füge mindestens eine Zutat mit Namen hinzu.",
     "notesLabel": "Notizen (optional)",
+    "notesMore": "mehr anzeigen",
+    "notesLess": "weniger anzeigen",
     "modeLabel": "Wie möchtest du die Nährwerte eingeben?",
     "modePerIngredient": "Pro Zutat",
     "modePerIngredientHint": "Gib Kalorien, Protein, Kohlenhydrate und Fett jeder Zutat ein; sie werden automatisch addiert.",

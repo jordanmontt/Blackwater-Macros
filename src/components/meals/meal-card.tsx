@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { formatNumber } from "@/i18n/format";
 import { CSS } from "@dnd-kit/utilities";
@@ -28,7 +28,6 @@ export function MealCard({ meal, onEdit, onSaveAsTemplate, onDelete }: MealCardP
     transition,
     isDragging,
   } = useSortable({ id: meal.id });
-  const [notesOpen, setNotesOpen] = useState(false);
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -133,15 +132,7 @@ export function MealCard({ meal, onEdit, onSaveAsTemplate, onDelete }: MealCardP
 
         {meal.notes ? (
           <CardContent className="pt-0 pb-0">
-            {/* Two lines, so long notes don't make the card huge; a tap shows all of them (Android the same). */}
-            <button
-              type="button"
-              aria-expanded={notesOpen}
-              onClick={() => setNotesOpen((open) => !open)}
-              className={`block w-full cursor-pointer rounded-md bg-muted px-2.5 py-1 text-left text-xs whitespace-pre-line text-muted-foreground${notesOpen ? "" : " line-clamp-2"}`}
-            >
-              {meal.notes}
-            </button>
+            <MealNotes notes={meal.notes} />
           </CardContent>
         ) : null}
 
@@ -162,5 +153,50 @@ export function MealCard({ meal, onEdit, onSaveAsTemplate, onDelete }: MealCardP
         </CardFooter>
       </Card>
     </div>
+  );
+}
+
+/**
+ * A meal's notes, Instagram-style: two lines ending in «ver más» when they don't fit, so a
+ * long list doesn't make the card huge; a tap opens them, ending in «ver menos», and another
+ * folds them (Android `MealNotes`). Notes that fit say nothing and don't react to taps.
+ */
+function MealNotes({ notes }: { notes: string }) {
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  // Whether two lines hide part of the notes: measured while folded, and again when the
+  // card's width changes (a rotated phone, a resized window).
+  const measure = useCallback(
+    (text: HTMLSpanElement | null) => {
+      if (!text || open) return;
+      const observer = new ResizeObserver(() => setCut(text.scrollHeight > text.clientHeight + 1));
+      observer.observe(text);
+      return () => observer.disconnect();
+    },
+    [open],
+  );
+  const box = "relative block w-full rounded-md bg-muted px-2.5 py-1 text-left text-xs whitespace-pre-line text-muted-foreground";
+  const text = (
+    <span ref={measure} className={open ? undefined : "line-clamp-2"}>
+      {notes}
+    </span>
+  );
+  if (!cut && !open) return <p className={box}>{text}</p>;
+  return (
+    <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className={`${box} cursor-pointer`}>
+      {text}
+      {open ? (
+        <>
+          {" "}
+          <span className="font-medium text-foreground">{t.meal.notesLess}</span>
+        </>
+      ) : (
+        // Over the end of the second line, fading the text under it. No «…» of its own: the
+        // text's ellipsis shows when its line ends early, and the fade covers it when full.
+        <span className="absolute right-2.5 bottom-1 bg-linear-to-r from-transparent via-muted via-30% to-muted pl-6 font-medium text-foreground">
+          {t.meal.notesMore}
+        </span>
+      )}
+    </button>
   );
 }

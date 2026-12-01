@@ -36,6 +36,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import com.blackwatermacros.app.data.MealDTO
 import com.blackwatermacros.app.data.WireEntryMode
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -231,18 +239,50 @@ private fun IngredientCell(text: String, width: androidx.compose.ui.unit.Dp) {
 }
 
 /**
- * A meal's notes: two lines with «…», so a long list doesn't make the card huge; a tap
- * shows all of them and another folds them again (web `MealCard` the same).
+ * A meal's notes, Instagram-style: two lines ending in «ver más» when they don't fit, so a
+ * long list doesn't make the card huge; a tap opens them, ending in «ver menos», and another
+ * folds them (web `MealNotes`). Notes that fit say nothing and don't react to taps.
  */
 @Composable
 internal fun MealNotes(notes: String) {
     var open by rememberSaveable { mutableStateOf(false) }
-    Text(
-        text = notes,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = if (open) Int.MAX_VALUE else 2,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.fillMaxWidth().clickable { open = !open },
-    )
+    // Whether two lines hide part of the notes, from the folded text's layout.
+    var cut by remember(notes) { mutableStateOf(false) }
+    val style = MaterialTheme.typography.bodySmall
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val strong = SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
+    val less = stringResource(R.string.meal_notes_less)
+    val more = stringResource(R.string.meal_notes_more)
+    Box(Modifier.fillMaxWidth().then(if (cut || open) Modifier.clickable { open = !open } else Modifier)) {
+        Text(
+            text = if (open) {
+                buildAnnotatedString {
+                    append(notes)
+                    append(" ")
+                    withStyle(strong) { append(less) }
+                }
+            } else {
+                AnnotatedString(notes)
+            },
+            style = style,
+            color = muted,
+            maxLines = if (open) Int.MAX_VALUE else 2,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!open) cut = it.hasVisualOverflow },
+        )
+        if (!open && cut) {
+            // Over the end of the second line, fading the text under it into the card.
+            val card = MaterialTheme.colorScheme.surfaceContainer
+            // No «…» of its own: the text's ellipsis shows when its line ends early, and the
+            // fade covers it when the line is full.
+            Text(
+                more,
+                style = style.merge(strong),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .background(Brush.horizontalGradient(0f to card.copy(alpha = 0f), 0.3f to card, 1f to card))
+                    .padding(start = 24.dp),
+            )
+        }
+    }
 }

@@ -118,6 +118,8 @@
     "invalidNumber": "Alcuni numeri non sono validi.",
     "ingredientRequired": "Aggiungi almeno un ingrediente con un nome.",
     "notesLabel": "Note (facoltativo)",
+    "notesMore": "vedi altro",
+    "notesLess": "mostra meno",
     "modeLabel": "Come vuoi inserire i valori nutrizionali?",
     "modePerIngredient": "Per ingrediente",
     "modePerIngredientHint": "Inserisci calorie, proteine, carboidrati e grassi di ogni ingrediente e si sommano da soli.",

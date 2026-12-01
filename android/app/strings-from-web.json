@@ -20,6 +20,8 @@
   "macro_g_fat": "meal.fatPlaceholder",
   "total_calories": "hoy.calories",
   "error_title_required": "meal.titleRequired",
+  "meal_notes_more": "meal.notesMore",
+  "meal_notes_less": "meal.notesLess",
   "error_invalid_number": "meal.invalidNumber",
   "error_ingredient_required": "meal.ingredientRequired",
   "tab_meals": "nav.hoy",

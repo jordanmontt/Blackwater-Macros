@@ -148,24 +148,35 @@ describe("pantalla Hoy", () => {
     expect(screen.getByText(`${t.hoy.carbs} 72 g`)).toBeInTheDocument();
   });
 
-  it("las notas largas se muestran en dos líneas y un toque las abre o las cierra", async () => {
+  it("las notas largas se cortan en dos líneas con «ver más»; abiertas terminan en «ver menos»", async () => {
     const notes = "- 76 gramos de arroz blanco\n- 63 gramos de papa\n- 186 gramos de chuño\n- 193 gramos de pollo";
     vi.mocked(api.listMeals).mockImplementation(async () => [
       { ...meal({ title: "Sajta de pollo", kcal: 900, protein: 60 }), notes },
+      { ...meal({ title: "Ensalada", kcal: 200, protein: 5 }), notes: "Sin sal" },
     ]);
+    const restoreLayout = fakeTextLayout();
     const user = userEvent.setup();
-    render(<HoyPage />);
+    try {
+      render(<HoyPage />);
 
-    const toggle = await screen.findByRole("button", { name: /76 gramos de arroz blanco/ });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveClass("line-clamp-2");
+      const toggle = await screen.findByRole("button", { name: /76 gramos de arroz blanco/ });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(within(toggle).getByText(t.meal.notesMore)).toBeInTheDocument();
+      // Notas que caben en dos líneas no dicen «ver más» ni son un botón.
+      expect(screen.getAllByText(t.meal.notesMore)).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /Sin sal/ })).toBeNull();
 
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(toggle).not.toHaveClass("line-clamp-2");
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "true");
+      expect(within(toggle).queryByText(t.meal.notesMore)).toBeNull();
+      expect(within(toggle).getByText(t.meal.notesLess)).toBeInTheDocument();
 
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await user.click(toggle);
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(within(toggle).getByText(t.meal.notesMore)).toBeInTheDocument();
+    } finally {
+      restoreLayout();
+    }
   });
 
   it("al cambiar de día se cargan las comidas de ese otro día", async () => {
@@ -529,6 +540,38 @@ describe("pantalla Hoy", () => {
     expect(vi.mocked(api.createMeal)).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * happy-dom lays nothing out: here a text taller than two lines is one longer than 40
+ * characters, and a ResizeObserver reports each element as soon as it is observed.
+ */
+function fakeTextLayout(): () => void {
+  const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight");
+  const client = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight");
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return (this.textContent ?? "").length > 40 ? 96 : 32;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 32 });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private readonly callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        this.callback([{ target } as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  return () => {
+    if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollHeight", scroll);
+    if (client) Object.defineProperty(HTMLElement.prototype, "clientHeight", client);
+    vi.unstubAllGlobals();
+  };
+}
 
 async function waitForDialogToClose(name: string) {
   const { waitFor } = await import("@testing-library/react");
