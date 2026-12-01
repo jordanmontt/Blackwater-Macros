@@ -6,7 +6,7 @@
 <li>Scan a barcode. A product Open Food Facts doesn’t have? Add it from its label and it’s shared there for everyone.</li>
 <li>Type it by hand, ingredient by ingredient or just the total.</li>
 <li>Take a photo or describe the meal and let AI estimate the macros (optional, see below).</li>
-<li>Copy meals from another day or save your usual ones as templates.</li>
+<li>Copy meals from another day (or search them by name) or save your usual ones as templates.</li>
 </ul>
 
 <p><b>Targets based on science, not guesswork</b></p>

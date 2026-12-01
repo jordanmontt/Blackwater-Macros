@@ -1,0 +1,5 @@
+• Cerca pasti passati: in «Copia da un altro giorno», trova un pasto di qualsiasi giorno dal nome o da un ingrediente.
+• Il modulo del pasto segue il dito quando lo trascini e si chiude scorrendo; con modifiche, chiede prima.
+• Le note lunghe di un pasto mostrano due righe con «vedi altro».
+• Un numero che il modulo non capisce viene segnato in rosso con un messaggio chiaro.
+• Le pesate mantengono l'ora e il giorno del luogo in cui sono state fatte.

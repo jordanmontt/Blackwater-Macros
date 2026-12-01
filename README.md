@@ -25,7 +25,7 @@ recipe library.
 - **Log a meal in seconds.** Search a built-in database of everyday foods (works offline) or
   millions of products on Open Food Facts, scan a barcode, type it by hand (ingredient by
   ingredient or just the total), or take a photo and let AI estimate it. Copy meals from
-  another day or save your usual ones as templates (also straight from a logged meal; hold one to edit or delete it). Deleting asks first, and can be undone.
+  another day (or search them by name across all days) or save your usual ones as templates (also straight from a logged meal; hold one to edit or delete it). Deleting asks first, and can be undone.
 - **A product Open Food Facts doesn't have?** Add it from its nutrition label (per 100 g,
   100 ml or per serving; AI can read the label for you). You log it right away, and it is
   shared with Open Food Facts so the next person who scans it finds it. **Values that don't

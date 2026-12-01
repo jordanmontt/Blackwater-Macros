@@ -1,0 +1,5 @@
+• Cherchez des repas passés : dans « Copier d'un autre jour », trouvez un repas de n'importe quel jour par son nom ou un ingrédient.
+• Le formulaire de repas suit votre doigt quand on le fait glisser et se ferme en glissant ; avec des modifications, il demande d'abord.
+• Les longues notes d'un repas s'affichent sur deux lignes avec « voir plus ».
+• Un nombre illisible est marqué en rouge avec un message clair.
+• Les pesées gardent l'heure et le jour du lieu où elles ont été prises.

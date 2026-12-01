@@ -6,7 +6,7 @@
 <li>Scanne einen Barcode. Produkt fehlt bei Open Food Facts? Füge es mit seiner Nährwerttabelle hinzu, es wird dort geteilt.</li>
 <li>Gib sie von Hand ein, Zutat für Zutat oder nur die Summe.</li>
 <li>Mach ein Foto oder beschreibe die Mahlzeit und lass die KI die Makros schätzen.</li>
-<li>Kopiere Mahlzeiten von einem anderen Tag oder speichere deine üblichen als Vorlagen.</li>
+<li>Kopiere Mahlzeiten von einem anderen Tag (oder suche sie nach Namen) oder speichere deine üblichen als Vorlagen.</li>
 </ul>
 
 <p><b>Ziele auf wissenschaftlicher Grundlage statt Schätzungen</b></p>

@@ -1,0 +1,5 @@
+• Search past meals: in "Copy from another day", find a meal from any day by its name or an ingredient.
+• The meal form follows your finger when dragged and slides closed; with changes, it asks first.
+• Long meal notes show two lines with "see more".
+• A number the form can't read is marked in red with a clear message.
+• Weigh-ins keep the time and day of the place where they were taken.

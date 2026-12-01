@@ -6,7 +6,7 @@
 <li>Escanea un código de barras. ¿No está en Open Food Facts? Añádelo con su tabla nutricional y se comparte allí.</li>
 <li>Escríbela a mano, ingrediente a ingrediente o solo el total.</li>
 <li>Haz una foto o describe la comida y deja que la IA estime los macros.</li>
-<li>Copia comidas de otro día o guarda las habituales como plantillas.</li>
+<li>Copia comidas de otro día (o búscalas por nombre) o guarda las habituales como plantillas.</li>
 </ul>
 
 <p><b>Objetivos basados en la ciencia, no en suposiciones</b></p>

@@ -1,0 +1,5 @@
+• Busca comidas pasadas: en «Copiar de otro día», encuentra una comida de cualquier día por su nombre o un ingrediente.
+• El formulario de comida sigue tu dedo al arrastrarlo y se cierra deslizándose; con cambios, pregunta antes.
+• Las notas largas de una comida muestran dos líneas con «ver más».
+• Un número que el formulario no entiende se marca en rojo con un mensaje claro.
+• Los pesajes conservan la hora y el día del lugar donde se tomaron.

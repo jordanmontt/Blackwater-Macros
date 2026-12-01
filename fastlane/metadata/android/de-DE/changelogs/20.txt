@@ -1,0 +1,5 @@
+• Frühere Mahlzeiten suchen: In „Von einem anderen Tag kopieren“ findest du eine Mahlzeit jedes Tages über ihren Namen oder eine Zutat.
+• Das Mahlzeitenformular folgt beim Ziehen deinem Finger und gleitet zu; mit Änderungen fragt es vorher.
+• Lange Notizen einer Mahlzeit zeigen zwei Zeilen mit „mehr anzeigen“.
+• Eine unlesbare Zahl wird rot markiert, mit klarer Meldung.
+• Wiegungen behalten Uhrzeit und Tag des Ortes, an dem sie gemacht wurden.

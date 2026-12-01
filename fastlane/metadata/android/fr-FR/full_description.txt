@@ -6,7 +6,7 @@
 <li>Scannez un code-barres. Absent d’Open Food Facts ? Ajoutez-le avec son tableau nutritionnel, il y est partagé.</li>
 <li>Saisissez-le à la main, ingrédient par ingrédient ou seulement le total.</li>
 <li>Prenez une photo ou décrivez le repas et laissez l’IA estimer les macros.</li>
-<li>Copiez des repas d’un autre jour ou gardez vos habituels comme modèles.</li>
+<li>Copiez des repas d’un autre jour (ou cherchez-les par nom) ou gardez vos habituels comme modèles.</li>
 </ul>
 
 <p><b>Des objectifs fondés sur la science, pas sur des suppositions</b></p>
@@ -15,7 +15,7 @@
 <li>Votre niveau d’activité calculé d’après ce que vous faites vraiment (salle, marche) avec la méthode factorielle de la FAO/OMS.</li>
 <li>Une plage de calories pour votre objectif (perdre du gras, maintenir, prendre du muscle) qui ne descend jamais sous vos besoins de base.</li>
 <li>Des plages de protéines de la nutrition sportive, sur votre masse maigre si vous notez votre masse grasse.</li>
-<li>Votre dépense mesurée : après quelques semaines, l’app compare ce que vous avez mangé à l’évolution de votre poids (en ne comparant que les pesées prises de la même façon : à jeun avec à jeun), mesure votre dépense réelle avec sa marge d’erreur et ajuste votre objectif chaque semaine.</li>
+<li>Votre dépense mesurée : après quelques semaines, l’app compare ce que vous avez mangé à l’évolution de votre poids (des pesées comparables : à jeun avec à jeun), mesure votre dépense réelle avec sa marge d’erreur et ajuste votre objectif chaque semaine.</li>
 <li>Un contrôle de votre profil : si votre dépense mesurée s’en écarte nettement, l’app vous explique pourquoi.</li>
 </ul>
 <p><b>Entièrement transparent :</b> chaque formule, ses sources et ses limites sont expliquées dans l’app (Méthodologie) ; vous pouvez vérifier chaque chiffre.</p>

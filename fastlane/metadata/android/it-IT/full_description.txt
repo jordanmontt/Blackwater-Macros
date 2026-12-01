@@ -6,7 +6,7 @@
 <li>Scansiona un codice a barre. Non è su Open Food Facts? Aggiungilo con la sua tabella nutrizionale e viene condiviso lì.</li>
 <li>Scrivilo a mano, ingrediente per ingrediente o solo il totale.</li>
 <li>Scatta una foto o descrivi il pasto e lascia che l’IA stimi i macro.</li>
-<li>Copia pasti da un altro giorno o salva quelli abituali come modelli.</li>
+<li>Copia pasti da un altro giorno (o cercali per nome) o salva quelli abituali come modelli.</li>
 </ul>
 
 <p><b>Obiettivi basati sulla scienza, non su supposizioni</b></p>
