@@ -270,6 +270,7 @@ fun HoyScreen(
             day = day,
             templates = templates,
             mealsOn = viewModel::mealsOn,
+            searchMeals = viewModel::searchMeals,
             onDismiss = { addOpen = false },
             onManual = {
                 editingMeal = null

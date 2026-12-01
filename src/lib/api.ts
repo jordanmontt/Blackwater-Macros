@@ -168,6 +168,13 @@ export const api = {
     return data.meals;
   },
 
+  /** «Copiar de otro día» → search: meals of any day by a word of the title or an ingredient. */
+  searchMeals: async (query: string) => {
+    if (isDemoMode()) return demoApi.searchMeals(query);
+    const data = await request<{ meals: MealDTO[] }>(`/api/meals/search?${new URLSearchParams({ q: query })}`);
+    return data.meals;
+  },
+
   createMeal: (payload: MealPayload) =>
     written(async () => {
       if (isDemoMode()) return demoApi.createMeal(payload);

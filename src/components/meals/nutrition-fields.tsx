@@ -129,6 +129,11 @@ function parseNumber(value: string): number | undefined {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : NaN;
 }
 
+/** A typed number the form can't read («300g», «-5»); blank is fine (not entered). */
+function isInvalidNumber(value: string): boolean {
+  return Number.isNaN(parseNumber(value));
+}
+
 interface NutritionEntryFieldsProps {
   /** Initial values; the parent should key the component so state re-initializes. */
   draft: NutritionDraft;
@@ -169,6 +174,8 @@ export function NutritionEntryFields({
   const [totalCarbs, setTotalCarbs] = useState(draft.totalCarbs);
   const [totalFat, setTotalFat] = useState(draft.totalFat);
   const [error, setError] = useState<string | null>(null);
+  /** Set by a save refused for numbers: the unreadable fields turn red until corrected. */
+  const [numbersChecked, setNumbersChecked] = useState(false);
   /** Shown on the title field itself (red border, message under it), not next to Guardar. */
   const [titleMissing, setTitleMissing] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -200,6 +207,17 @@ export function NutritionEntryFields({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
+  // Only named rows are saved, so only their numbers can stop the save (Android the same).
+  const numbersToCheck =
+    entryMode === "per_ingredient"
+      ? ingredients
+          .filter((item) => item.name.trim() !== "")
+          .flatMap((item) => [item.calories, item.protein, item.carbs, item.fat])
+      : [totalCalories, totalProtein, totalCarbs, totalFat];
+  const hasInvalidNumber = numbersToCheck.some(isInvalidNumber);
+  const markInvalid = (value: string, named = true) => numbersChecked && named && isInvalidNumber(value);
+  const shownError = numbersChecked && hasInvalidNumber ? t.meal.invalidNumber : error;
+
   function updateIngredient(index: number, patch: Partial<IngredientDraft>) {
     setIngredients((current) =>
       current.map((item, i) => (i === index ? { ...item, ...patch } : item)),
@@ -228,6 +246,11 @@ export function NutritionEntryFields({
       totalFat: null,
     };
 
+    if (hasInvalidNumber) {
+      setNumbersChecked(true);
+      return;
+    }
+
     if (entryMode === "per_ingredient") {
       const parsed: IngredientInput[] = [];
       for (const item of ingredients) {
@@ -237,10 +260,6 @@ export function NutritionEntryFields({
         const protein = parseNumber(item.protein);
         const carbs = parseNumber(item.carbs);
         const fat = parseNumber(item.fat);
-        if (Number.isNaN(calories) || Number.isNaN(protein) || Number.isNaN(carbs) || Number.isNaN(fat)) {
-          setError(t.common.errorGeneric);
-          return;
-        }
         parsed.push({
           name,
           quantity: item.quantity.trim() || undefined,
@@ -251,7 +270,7 @@ export function NutritionEntryFields({
         });
       }
       if (parsed.length === 0) {
-        setError(t.meal.ingredientsLabel);
+        setError(t.meal.ingredientRequired);
         return;
       }
       payload.ingredients = parsed;
@@ -260,10 +279,6 @@ export function NutritionEntryFields({
       const prot = parseNumber(totalProtein) ?? 0;
       const carb = parseNumber(totalCarbs) ?? 0;
       const fatVal = parseNumber(totalFat) ?? 0;
-      if (Number.isNaN(kcal) || Number.isNaN(prot) || Number.isNaN(carb) || Number.isNaN(fatVal)) {
-        setError(t.common.errorGeneric);
-        return;
-      }
       payload.totalCalories = kcal;
       payload.totalProtein = prot;
       payload.totalCarbs = carb;
@@ -358,21 +373,25 @@ export function NutritionEntryFields({
                   <UnitField
                     unit={t.meal.caloriesPlaceholder}
                     value={item.calories}
+                    invalid={markInvalid(item.calories, item.name.trim() !== "")}
                     onChange={(calories) => updateIngredient(index, { calories })}
                   />
                   <UnitField
                     unit={t.meal.proteinPlaceholder}
                     value={item.protein}
+                    invalid={markInvalid(item.protein, item.name.trim() !== "")}
                     onChange={(protein) => updateIngredient(index, { protein })}
                   />
                   <UnitField
                     unit={t.meal.carbsPlaceholder}
                     value={item.carbs}
+                    invalid={markInvalid(item.carbs, item.name.trim() !== "")}
                     onChange={(carbs) => updateIngredient(index, { carbs })}
                   />
                   <UnitField
                     unit={t.meal.fatPlaceholder}
                     value={item.fat}
+                    invalid={markInvalid(item.fat, item.name.trim() !== "")}
                     onChange={(fat) => updateIngredient(index, { fat })}
                   />
                 </div>
@@ -404,6 +423,7 @@ export function NutritionEntryFields({
               inputMode="decimal"
               placeholder="0"
               value={totalCalories}
+              aria-invalid={markInvalid(totalCalories) || undefined}
               onChange={(event) => setTotalCalories(normalizeDecimal(event.target.value))}
             />
           </div>
@@ -414,6 +434,7 @@ export function NutritionEntryFields({
               inputMode="decimal"
               placeholder="0"
               value={totalProtein}
+              aria-invalid={markInvalid(totalProtein) || undefined}
               onChange={(event) => setTotalProtein(normalizeDecimal(event.target.value))}
             />
           </div>
@@ -424,6 +445,7 @@ export function NutritionEntryFields({
               inputMode="decimal"
               placeholder="0"
               value={totalCarbs}
+              aria-invalid={markInvalid(totalCarbs) || undefined}
               onChange={(event) => setTotalCarbs(normalizeDecimal(event.target.value))}
             />
           </div>
@@ -434,6 +456,7 @@ export function NutritionEntryFields({
               inputMode="decimal"
               placeholder="0"
               value={totalFat}
+              aria-invalid={markInvalid(totalFat) || undefined}
               onChange={(event) => setTotalFat(normalizeDecimal(event.target.value))}
             />
           </div>
@@ -451,9 +474,9 @@ export function NutritionEntryFields({
         />
       </div>
 
-      {error ? (
+      {shownError ? (
         <p role="alert" className="text-sm text-destructive">
-          {error}
+          {shownError}
         </p>
       ) : null}
 
@@ -474,14 +497,26 @@ export function NutritionEntryFields({
  * once a food fills the row, the values still say what they are. The unit is
  * also the field's name for screen readers.
  */
-function UnitField({ unit, value, onChange }: { unit: string; value: string; onChange: (value: string) => void }) {
+function UnitField({
+  unit,
+  value,
+  invalid,
+  onChange,
+}: {
+  unit: string;
+  value: string;
+  /** Red border: a save was refused because this number can't be read. */
+  invalid: boolean;
+  onChange: (value: string) => void;
+}) {
   return (
-    <label className="flex h-8 min-w-0 cursor-text items-center rounded-lg border border-input transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring dark:bg-input/30">
+    <label className="flex h-8 min-w-0 cursor-text items-center rounded-lg border border-input transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring has-aria-invalid:border-destructive has-aria-invalid:ring-destructive/20 dark:bg-input/30">
       <Input
         inputMode="decimal"
         placeholder="0"
         aria-label={unit}
-        className="h-full min-w-0 flex-1 border-0 bg-transparent pr-1 focus-visible:ring-0 dark:bg-transparent"
+        aria-invalid={invalid || undefined}
+        className="h-full min-w-0 flex-1 border-0 bg-transparent pr-1 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent dark:aria-invalid:ring-0"
         value={value}
         onChange={(event) => onChange(normalizeDecimal(event.target.value))}
       />

@@ -12,8 +12,6 @@
     <string name="total_protein_g">Eiweiß (g)</string>
     <string name="total_carbs_g">Kohlenhydrate (g)</string>
     <string name="total_fat_g">Fett (g)</string>
-    <string name="error_ingredient_required">Füge mindestens eine Zutat mit Namen hinzu.</string>
-    <string name="error_invalid_number">Einige Zahlen sind ungültig.</string>
     <string name="progress_macros">Makro-Durchschnitt</string>
     <string name="progress_split">Kalorienaufteilung</string>
     <string name="progress_per_logged_day">Durchschnitt pro erfasstem Tag.</string>

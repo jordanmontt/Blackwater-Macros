@@ -578,6 +578,14 @@ At least one id required. Reorders meals within a single day (drag-and-drop). Su
 { "ok": true }
 ```
 
+#### Search meals
+
+`GET /api/meals/search?q=<text>` — auth required. «Copiar de otro día» → search: the user's
+meals of any day whose title or an ingredient's name matches `q` (core `searchMeals`, §11.1:
+every typed word starts a word of the meal, accents and capitals ignored), newest day first,
+at most 30. `q` is 2–80 characters after trimming, else `400 invalid_search`. Success `200`:
+`{ "meals": [ MealDTO ] }`. Android searches its own database with the same core function.
+
 ---
 
 ### 5.6 Meal templates
@@ -1943,8 +1951,12 @@ Notes:
 - Config file must be `vitest.config.mts` (package has `"type": "module"`).
 - The `@/` alias must be declared **inside each project's** `resolve.alias`.
 - Behavior-test philosophy: assert user-visible outcomes ("los cambios al editar se
-  ven inmediatamente"), never internals. If you add a feature, add its behavior
-  test first.
+  ven inmediatamente"), never internals.
+- **Test first (TDD).** A bug gets a test that fails because of it before the fix; a feature
+  gets its tests before its code. Run them and see them fail first. Same on Android.
+- **Web = Android.** A change to a screen or behaviour on one side lands on the other in the
+  same change, with mirrored tests (§11.3), unless the owner said otherwise; Android is the
+  reference when they differ.
 
 Verification gate before pushing (web, core contract, Android). `npm run build` first checks
 the database against the code (§12); with `.env.local` that is the shared database, so a
@@ -1954,6 +1966,7 @@ schema change without `db:push` fails here, before it reaches `dev`:
 npx tsc --noEmit && npm run lint && npm test && npm run build
 npm run core:sync-check
 (cd android && ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug)
+(cd android && ./gradlew :app:connectedDebugAndroidTest)   # with a phone connected, after touching sheets or gestures
 ```
 
 The Android tests need a JDK 17–23 (CI: 17): Robolectric 4.14 cannot read newer class files.
@@ -1990,6 +2003,7 @@ mirror with the same inputs and the same expected numbers (reproducing `Math.rou
 | `stats.test.ts` | moving average, weekly rate, series | `StatsTest.kt` |
 | `stats-builder.test.ts` | `buildStatsFromData` | `StatsBuilderTest.kt` |
 | `backup.test.ts` | `buildBackup` (the exact file text), `backupFileName` | `BackupTest.kt` |
+| `meal-search.test.ts` | `searchMeals` («Copiar de otro día» → search: by title or ingredient, newest first) | `MealSearchTest.kt` |
 
 **The rule:** changing a core algorithm means changing the TS implementation, its TS test, the
 Kotlin implementation and its Kotlin test **together**. Enforced by `npm run core:sync-check`
@@ -2013,6 +2027,23 @@ stable, test-pinned math, duplication is cheaper. Revisit if the core grows a lo
 ### 11.2 Android-only tests (`android/app/src/test/`)
 
 `./gradlew :app:testDebugUnitTest` — JVM; Room and Android classes via Robolectric, no emulator.
+Compose screens are tested the same way with `createComposeRule()` (`ui-test-junit4`; its empty
+activity comes from `ui-test-manifest`, a debug-only dependency): render a composable, type,
+tap, read what it shows. A composable meant to sit in its caller's `Column` needs one in the
+test too, or its parts overlap and taps land on the wrong one.
+
+**On a phone** (`android/app/src/androidTest/`, `./gradlew :app:connectedDebugAndroidTest` with
+a phone or emulator connected; not in CI): what Robolectric can't reproduce. Inside a Material 3
+sheet, Robolectric gives a drag on the content to the sheet, while a phone scrolls the
+content. The run installs and then removes the debug app (`….debug`, its own data), never the
+installed app. Compose's test library brings an Espresso too old for Android 16+, so
+`espresso-core` is pinned to a current version.
+
+| Test | What it proves |
+| ---- | -------------- |
+| `ui/GuardedSheetScrollTest.kt` | A meal form taller than the screen, scrolled mid-way, scrolls under the finger both ways while its sheet stays put, with and without edits (the Nov 2026 shake) |
+
+On the JVM:
 
 | Test | What it proves |
 | ---- | -------------- |
@@ -2041,7 +2072,10 @@ stable, test-pinned math, duplication is cheaper. Revisit if the core grows a lo
 | `data/AppPreferencesTest.kt` | «Ahora no» on the expenditure notices survives a restart |
 | `ui/NewProductFieldsTest.kt` | «Idioma del envase»: a new product starts in the app's language and takes the one the AI read; one Open Food Facts has keeps its own |
 | `ui/NewProductViewModelTest.kt` | «Nuevo producto» (mirrors `add-food-new-product.test.tsx`): a photo alone reads nothing until «Rellenar con la IA»; Save without a label photo asks once and «Guardar sin foto» saves; editing doesn't ask; the AI reads the photo waiting on the phone |
-| `ui/ValidationTest.kt` | Form limits (same as `src/server/validation.ts`), recommendation states, a past day's targets (its profile and weight), measured expenditure, the profile check and the formula inputs behind its «¿Por qué?», sync indicator states (red only for an expired session or a refused change, grey once the server has failed for over an hour), numbers edited with a decimal comma, when «Añadir comida» asks before closing, a meal saved as a template (its content, totals only for «Solo total») |
+| `ui/GuardedSheetTest.kt` | The meal sheet's handle drags it with the finger (also a tall form, also with edits), it never moves against the finger, a pull at the form's top drags it, and with edits it slides back and asks only once the finger lifts |
+| `ui/MealNotesTest.kt` | A meal's notes on its card show two lines; a tap opens or closes them (mirrors `today-page.test.tsx`) |
+| `ui/CopyFromDayTest.kt` | «Copiar de otro día» → search (mirrors `today-page.test.tsx`): a meal of any day found by its name, shown with its day and copied; no match says so |
+| `ui/ValidationTest.kt` | Form limits (same as `src/server/validation.ts`), numbers the form can't read (`isInvalidNumber`), recommendation states, a past day's targets (its profile and weight), measured expenditure, the profile check and the formula inputs behind its «¿Por qué?», sync indicator states (red only for an expired session or a refused change, grey once the server has failed for over an hour), numbers edited with a decimal comma, when «Añadir comida» asks before closing, a meal saved as a template (its content, totals only for «Solo total») |
 | `ui/MethodologyIndexTest.kt` | Metodología's index: the web's groups and ids in the same order, every section of the page in page order, every section another screen opens |
 | `ui/TranslationsTest.kt` | Every language has every Android-only string and plural with the same placeholders (shared texts: `i18n.test.ts` + the build) |
 | `data/NiceTicksTest.kt` | Chart axis ticks |
@@ -2374,19 +2408,22 @@ every language (§6). The export file's names are English (a file format, §5.11
 - **Confirmations:** `ConfirmDialog` (Android) / `components/confirm-dialog.tsx` (web) for
   every «delete / discard / log out?» question: title, one text, Cancel, red confirm.
 - **Sheets that hold input** (`GuardedBottomSheet`: the meal/template form and «Añadir
-  comida»): with nothing typed they close like any sheet (swipe down, tap outside, Back).
-  Once something would be lost — form edits or a pre-filled meal; in «Añadir comida» an AI
-  description or photos, a search, a typed barcode, ticked meals to copy, a chosen
-  portion — the sheet's gestures are off, so scrolling a long form only scrolls it, and
-  tapping outside, Back, Cancel or a swipe on the handle all ask «¿Descartar los cambios?».
-  Don't veto the swipe with `confirmValueChange` instead (deprecated): the sheet keeps
-  following the content's scroll and jumps up and down on long forms. Let a sheet take its
-  content's height (no `fillMaxHeight(0.9f)`): with a fixed fraction, a long meal scrolled
-  to the bottom made the sheet jump up and down by itself. A meal form taller than the
-  screen (two or more foods) also turns the sheet's gestures off (`contentScrolls` =
-  the form's `ScrollState.maxValue > 0`), edits or not: a drag on the form went partly to
-  its scroll and partly to the sheet, which lagged the finger and shook. Then the form
-  only scrolls and the handle closes it; a short form still drags closed.
+  comida»): they drag like any Material 3 sheet — by the handle, or by the content when it is
+  at its top and pulled further down — and follow the finger; let go, and they slide closed
+  or back. A form scrolled mid-way only scrolls; a flick that reaches its top carries on and
+  slides the sheet closed (Material's default). Once something would be lost — form edits
+  or a pre-filled meal; in «Añadir comida» an AI description or photos, a search, a typed
+  barcode, ticked meals to copy, a chosen portion — a drag that would close it slides it back
+  and asks «¿Descartar los cambios?» (`confirmValueChange`, consulted when the finger lifts),
+  as do tapping outside, Back and Cancel. Closing always slides down (`sheetState.hide()`,
+  then `onDismiss`). Let a sheet take its content's height (no `fillMaxHeight(0.9f)`): with a
+  fixed fraction, a long meal scrolled to the bottom made the sheet jump by itself.
+  History: from Nov 2026 to the 30th the sheet's gestures were off with edits or a form
+  taller than the screen (`sheetGesturesEnabled = false`), so the handle ignored the finger
+  and the sheet vanished at once on release. `GuardedSheetTest` (JVM) and
+  `GuardedSheetScrollTest` (phone, §11.2) check it never shakes: during a drag it only moves
+  the way the finger does, a form scrolled mid-way never moves it, and with edits it waits
+  for the finger to lift.
 - **Orientation:** portrait only (`screenOrientation="portrait"` in the manifest); no
   screen has a landscape layout.
 - **Password fields** (login, admin user forms) are hidden by default with an eye button to
@@ -2408,16 +2445,27 @@ every language (§6). The export file's names are English (a file format, §5.11
   the protein card shows g/kg (of lean mass
   when a cut uses body fat). Same design on the web (`components/nutrition-recommendations.tsx`).
 - **Comidas:** double-tap the date → today; deleting a meal asks first, then offers Undo;
+  a meal's notes show two lines with «…» (`MealNotes`; web `line-clamp-2`), a tap shows them
+  all and another folds them, so a long list doesn't make the card huge;
   single-ingredient meals don't repeat the numbers of the totals;
   ingredient columns have fixed widths that scale with the font size.
 - **Day navigator** (Comidas and «Copiar de otro día», web and Android): the arrows stay
   in place whatever the date's length, and the «Hoy» line is always reserved. In «Copiar de
   otro día» the meal list has a fixed height (40 % of the screen, scrolls inside), so
   stepping back through days never moves the arrows.
+- **«Copiar de otro día» → search** (web and Android): a box above the day finds a meal of
+  any day by a word of its title or of an ingredient (2 letters or more; the web waits
+  300 ms after the last key, Android reads its own database at once). The results replace
+  the day and its arrows, newest first, each with its day under the title (that is what the
+  user didn't remember). Ticks are kept with the meal, so one ticked in the results is still
+  copied after clearing the search; changing day clears them, as before.
 - **Meal form:** title, ingredient names and notes start with a capital letter on the
   phone keyboard (`autoCapitalize="sentences"` / `KeyboardCapitalization.Sentences`).
   Guardar with no title marks the title field (red border, «Escribe un título…» under it)
-  and focuses it; other errors show next to Guardar.
+  and focuses it; other errors show next to Guardar. A number the form can't read («300g»,
+  «−5») stops the save with «Algunos números no son válidos» and a red border on each such
+  field (only rows with a name count, as only they are saved); correcting the last one clears
+  both. The web used to say «Ha ocurrido un error», which read like a server failure.
 - **Logo:** the 20 kg «BW» plate with a steel hub. `scripts/logo/render.html` is the
   single vector source; `scripts/logo/render-icons.sh` renders every size with headless
   Chrome: the Android adaptive icon (foreground = the plate filling the visible area,

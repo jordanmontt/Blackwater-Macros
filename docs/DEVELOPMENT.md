@@ -37,6 +37,7 @@ generates its shared strings from those files at build time.
 ```bash
 cd android
 ./gradlew :core:test :app:testDebugUnitTest :app:lintDebug   # tests and lint
+./gradlew :app:connectedDebugAndroidTest                    # gesture tests on a connected phone (TECHNICAL.md §11.2)
 ./gradlew :app:assembleDebug                                # app/build/outputs/apk/debug/
 ./gradlew :app:assembleRelease -PreleaseAbi=arm64-v8a       # what F-Droid builds
 ```

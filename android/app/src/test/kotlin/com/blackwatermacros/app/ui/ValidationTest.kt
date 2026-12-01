@@ -50,6 +50,18 @@ class ValidationTest {
     }
 
     @Test
+    fun `the form marks in red the numbers it cannot read, blanks are fine`() {
+        assertThat(isInvalidNumber("300g")).isTrue()
+        assertThat(isInvalidNumber("-5")).isTrue()
+        assertThat(isInvalidNumber("")).isFalse()
+        assertThat(isInvalidNumber("30")).isFalse()
+        assertThat(isInvalidNumber("2,5")).isFalse()
+        // «300g» is why the save was refused: the message says so (web the same).
+        assertThat(form(ingredients = listOf(IngredientDraft(name = "4 huevos", calories = "353", protein = "300g"))))
+            .isEqualTo(FormResult.Invalid(R.string.error_invalid_number))
+    }
+
+    @Test
     fun `both decimal separators are accepted and unnamed rows are dropped`() {
         val value = (form(ingredients = listOf(IngredientDraft(name = " Avena ", protein = "10,5"), IngredientDraft())) as FormResult.Valid).value
         assertThat(value.ingredients.single().name).isEqualTo("Avena")

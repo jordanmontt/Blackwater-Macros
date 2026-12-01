@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -144,15 +143,11 @@ fun MealFormSheet(
     notice: String? = null,
 ) {
     var dirty by remember { mutableStateOf(prefilled) }
-    val scroll = rememberScrollState()
 
     GuardedBottomSheet(
         hasUnsavedInput = dirty,
         discardBody = stringResource(R.string.discard_body),
         onDismiss = onDismiss,
-        // Two or more foods make the form taller than the screen: then it scrolls, and only
-        // the handle drags the sheet (a drag on the form shook it, GuardedBottomSheet).
-        contentScrolls = scroll.maxValue > 0,
     ) { requestDismiss ->
         // Sized by its content, no fixed height: at 90% of the screen, a long form
         // scrolled to the bottom made the sheet jump up and down by itself.
@@ -165,7 +160,6 @@ fun MealFormSheet(
             onSearchFood = onSearchFood,
             appendRequest = appendRequest,
             notice = notice,
-            scroll = scroll,
         )
     }
 }
@@ -181,7 +175,6 @@ private fun MealFormFields(
     onSearchFood: (() -> Unit)? = null,
     appendRequest: Pair<Long, List<WireIngredient>>? = null,
     notice: String? = null,
-    scroll: ScrollState = rememberScrollState(),
 ) {
     val totalOnly = initial?.entryMode == WireEntryMode.TOTAL_ONLY
     var mode by rememberSaveable { mutableStateOf(initial?.entryMode ?: WireEntryMode.PER_INGREDIENT) }
@@ -205,6 +198,15 @@ private fun MealFormFields(
     // A missing title is shown on the field itself (red border, message under it, focused);
     // other errors under the notes, next to Guardar.
     val titleMissing = errorRes == R.string.error_title_required
+    // A save refused for numbers marks the unreadable ones in red; correcting the last one
+    // clears the message too (web the same).
+    val numbersToCheck = if (mode == WireEntryMode.PER_INGREDIENT) {
+        ingredients.filter { it.name.isNotBlank() }.flatMap { listOf(it.calories, it.protein, it.carbs, it.fat) }
+    } else {
+        totals
+    }
+    val numbersRefused = errorRes == R.string.error_invalid_number && numbersToCheck.any(::isInvalidNumber)
+    val shownError = errorRes?.takeUnless { titleMissing || (it == R.string.error_invalid_number && !numbersRefused) }
     val titleFocus = remember { FocusRequester() }
 
     // A food picked from search/barcode while the form is open joins the list,
@@ -227,7 +229,7 @@ private fun MealFormFields(
     Column(
         Modifier
             .fillMaxWidth()
-            .verticalScroll(scroll)
+            .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
     ) {
         Text(heading, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -310,6 +312,7 @@ private fun MealFormFields(
                     canRemove = ingredients.size > 1,
                     onRemove = { ingredients = ingredients.toMutableList().apply { removeAt(index) } },
                     onChange = { updated -> ingredients = ingredients.toMutableList().apply { set(index, updated) } },
+                    markInvalid = numbersRefused,
                 )
                 Spacer(Modifier.height(8.dp))
             }
@@ -328,7 +331,11 @@ private fun MealFormFields(
                 }
             }
         } else {
-            MacroTotalGrid(values = totals, onValue = { i, v -> totals = totals.toMutableList().apply { set(i, v) } })
+            MacroTotalGrid(
+                values = totals,
+                onValue = { i, v -> totals = totals.toMutableList().apply { set(i, v) } },
+                markInvalid = numbersRefused,
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -337,7 +344,7 @@ private fun MealFormFields(
         Spacer(Modifier.height(6.dp))
         CompactTextArea(value = notes, onValueChange = { notes = it }, modifier = Modifier.fillMaxWidth())
 
-        errorRes?.takeUnless { titleMissing }?.let {
+        shownError?.let {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }

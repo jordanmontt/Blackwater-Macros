@@ -12,8 +12,6 @@
     <string name="total_protein_g">Protéines (g)</string>
     <string name="total_carbs_g">Glucides (g)</string>
     <string name="total_fat_g">Lipides (g)</string>
-    <string name="error_ingredient_required">Ajoutez au moins un ingrédient avec un nom.</string>
-    <string name="error_invalid_number">Certains nombres ne sont pas valides.</string>
     <string name="progress_macros">Moyenne des macros</string>
     <string name="progress_split">Répartition des calories</string>
     <string name="progress_per_logged_day">Moyenne par jour saisi.</string>

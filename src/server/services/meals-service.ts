@@ -1,3 +1,4 @@
+import { searchMeals } from "@/lib/core/meal-search";
 import type { MealDTO } from "@/lib/core/types";
 import { storedMealContent } from "@/lib/meal-payload";
 import type { MealsRepository, NewMealData } from "../repositories/meals-repo";
@@ -53,6 +54,12 @@ export async function listMealsInRange(
 ) {
   const rows = await repo.listInRange(userId, fromKey, toKey);
   return rows.map((row) => toMealDto(row));
+}
+
+/** Meals of any day matching what was typed, newest first (`searchMeals`). */
+export async function searchPastMeals(repo: MealsRepository, userId: string, query: string) {
+  const rows = await repo.listInRange(userId, null, null);
+  return searchMeals(rows, query).map((row) => toMealDto(row));
 }
 
 export async function reorderMeals(

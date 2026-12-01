@@ -12,8 +12,6 @@
     <string name="total_protein_g">Proteine (g)</string>
     <string name="total_carbs_g">Carboidrati (g)</string>
     <string name="total_fat_g">Grassi (g)</string>
-    <string name="error_ingredient_required">Aggiungi almeno un ingrediente con un nome.</string>
-    <string name="error_invalid_number">Alcuni numeri non sono validi.</string>
     <string name="progress_macros">Media dei macro</string>
     <string name="progress_split">Ripartizione delle calorie</string>
     <string name="progress_per_logged_day">Media per giorno registrato.</string>

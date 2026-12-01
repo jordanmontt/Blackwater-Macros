@@ -183,8 +183,20 @@ dependencies {
     testImplementation(libs.retrofit.mock)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.robolectric)
+    // Compose screens rendered on the JVM (Robolectric): UI behaviour is tested first, as on the web.
+    testImplementation(platform(libs.composeBom))
+    testImplementation(libs.compose.ui.test.junit4)
+
+    // On a phone (`connectedDebugAndroidTest`): gestures inside a Material 3 sheet, which
+    // Robolectric doesn't reproduce (docs/TECHNICAL.md §11.2).
+    androidTestImplementation(platform(libs.composeBom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.espresso)
 
     debugImplementation(libs.compose.ui.tooling)
+    // The empty activity the Compose test rule starts its content in.
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 kotlin {

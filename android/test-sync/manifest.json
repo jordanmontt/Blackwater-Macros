@@ -7,6 +7,11 @@
       "kt": "android/core/src/test/kotlin/com/blackwatermacros/app/core/NutritionTest.kt"
     },
     {
+      "source": "src/lib/core/meal-search.ts",
+      "ts": "tests/unit/meal-search.test.ts",
+      "kt": "android/core/src/test/kotlin/com/blackwatermacros/app/core/MealSearchTest.kt"
+    },
+    {
       "source": "src/lib/core/backup.ts",
       "ts": "tests/unit/backup.test.ts",
       "kt": "android/core/src/test/kotlin/com/blackwatermacros/app/core/BackupTest.kt"

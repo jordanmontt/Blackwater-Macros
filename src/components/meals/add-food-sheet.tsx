@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatDateKeyShort, formatDateKeyWeekdayShort, formatNumber } from "@/i18n/format";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { ArrowLeftIcon, CameraIcon, CopyIcon, PencilIcon, PencilLineIcon, ScanBarcodeIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
 import { DayNavigator } from "@/components/meals/day-navigator";
 import { BarcodeScanner } from "@/components/foods/barcode-scanner";
@@ -495,6 +496,10 @@ function SourceButton({ icon, label, hint, onClick }: SourceButtonProps) {
   );
 }
 
+/** Waiting after the last key before searching every day, so typing doesn't send a request per letter. */
+const COPY_SEARCH_DEBOUNCE_MS = 300;
+const COPY_SEARCH_MIN_CHARS = 2;
+
 function CopyFromDay({
   targetDay,
   busy,
@@ -505,62 +510,64 @@ function CopyFromDay({
   onCopy: (meals: MealDTO[]) => void;
 }) {
   const [sourceDay, setSourceDay] = useState(() => addDaysToKey(targetDay, -1));
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const mealsRes = useCachedResource<MealDTO[]>(`meals:${sourceDay}:${sourceDay}`, () =>
-    api.listMeals(sourceDay, sourceDay),
-  );
-  const meals = mealsRes.data ?? null;
+  // Kept by id with the meal itself: a meal ticked in the search results is no longer in the
+  // list once the search is cleared, but it is still copied (Android the same).
+  const [selected, setSelected] = useState<Map<string, MealDTO>>(new Map());
+  const [query, setQuery] = useState("");
+  const [searched, setSearched] = useState("");
+  const trimmed = query.trim();
+  useEffect(() => {
+    const timer = setTimeout(() => setSearched(trimmed), COPY_SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [trimmed]);
+  const searching = trimmed.length >= COPY_SEARCH_MIN_CHARS;
 
-  function toggle(id: string) {
+  function toggle(meal: MealDTO) {
     setSelected((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      const next = new Map(current);
+      if (next.has(meal.id)) next.delete(meal.id);
+      else next.set(meal.id, meal);
       return next;
     });
   }
 
-  const chosen = (meals ?? []).filter((meal) => selected.has(meal.id));
+  const chosen = [...selected.values()];
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-center">
-        <DayNavigator
-          value={sourceDay}
-          onChange={(next) => {
-            setSourceDay(next);
-            setSelected(new Set());
-          }}
+      <div className="relative">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          aria-label={t.addFood.copySearch}
+          placeholder={t.addFood.copySearchPlaceholder}
+          className="pl-9"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      {searching ? null : (
+        <div className="flex justify-center">
+          <DayNavigator
+            value={sourceDay}
+            onChange={(next) => {
+              setSourceDay(next);
+              setSelected(new Map());
+            }}
+          />
+        </div>
+      )}
       {/* One height whatever the day holds (it scrolls when the day has more meals), so the
           sheet doesn't resize and the arrows above stay under the thumb going back days. */}
       <div className="h-[40dvh] overflow-y-auto overscroll-contain rounded-xl border">
-        {meals === null ? (
-          <p className="flex h-full items-center justify-center p-4 text-sm text-muted-foreground">{t.common.loading}</p>
-        ) : meals.length === 0 ? (
-          <p className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-            {t.addFood.copyEmpty}
-          </p>
+        {searching ? (
+          searched === trimmed ? (
+            <MealSearchResults query={searched} selected={selected} onToggle={toggle} />
+          ) : (
+            <CopyListMessage text={t.common.loading} />
+          )
         ) : (
-          <ul className="divide-y border-b">
-            {meals.map((meal) => (
-              <li key={meal.id}>
-                <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-[var(--primary)]"
-                    checked={selected.has(meal.id)}
-                    onChange={() => toggle(meal.id)}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{meal.title}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {formatNumber(meal.resolvedCalories)} kcal · {formatNumber(meal.resolvedProtein, 1)} g
-                  </span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <DayMeals day={sourceDay} selected={selected} onToggle={toggle} />
         )}
       </div>
       <p className="text-xs text-muted-foreground">
@@ -570,5 +577,80 @@ function CopyFromDay({
         {formatTemplate(t.addFood.copyButton, { n: chosen.length })}
       </Button>
     </div>
+  );
+}
+
+function DayMeals({
+  day,
+  selected,
+  onToggle,
+}: {
+  day: string;
+  selected: Map<string, MealDTO>;
+  onToggle: (meal: MealDTO) => void;
+}) {
+  const mealsRes = useCachedResource<MealDTO[]>(`meals:${day}:${day}`, () => api.listMeals(day, day));
+  const meals = mealsRes.data ?? null;
+  if (meals === null) return <CopyListMessage text={t.common.loading} />;
+  if (meals.length === 0) return <CopyListMessage text={t.addFood.copyEmpty} />;
+  return <CopyList meals={meals} selected={selected} onToggle={onToggle} />;
+}
+
+function MealSearchResults({
+  query,
+  selected,
+  onToggle,
+}: {
+  query: string;
+  selected: Map<string, MealDTO>;
+  onToggle: (meal: MealDTO) => void;
+}) {
+  const mealsRes = useCachedResource<MealDTO[]>(`meals:search:${query.toLowerCase()}`, () => api.searchMeals(query));
+  const meals = mealsRes.data ?? null;
+  if (meals === null) return <CopyListMessage text={t.common.loading} />;
+  if (meals.length === 0) return <CopyListMessage text={formatTemplate(t.addFood.copySearchEmpty, { query })} />;
+  // Each result says its day: it is what the user didn't remember.
+  return <CopyList meals={meals} selected={selected} onToggle={onToggle} showDay />;
+}
+
+function CopyListMessage({ text }: { text: string }) {
+  return <p className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">{text}</p>;
+}
+
+function CopyList({
+  meals,
+  selected,
+  onToggle,
+  showDay = false,
+}: {
+  meals: MealDTO[];
+  selected: Map<string, MealDTO>;
+  onToggle: (meal: MealDTO) => void;
+  showDay?: boolean;
+}) {
+  return (
+    <ul className="divide-y border-b">
+      {meals.map((meal) => (
+        <li key={meal.id}>
+          <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--primary)]"
+              checked={selected.has(meal.id)}
+              onChange={() => onToggle(meal)}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{meal.title}</span>
+              {showDay ? (
+                <span className="block text-xs text-muted-foreground">{formatDateKeyWeekdayShort(meal.logDate)}</span>
+              ) : null}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {formatNumber(meal.resolvedCalories)} kcal · {formatNumber(meal.resolvedProtein, 1)} g
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
   );
 }

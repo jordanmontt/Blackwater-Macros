@@ -137,6 +137,8 @@ fun AddFoodSheet(
     day: String,
     templates: List<TemplateDTO>,
     mealsOn: (String) -> Flow<List<MealDTO>>,
+    /** Meals of any day matching the typed words («Copiar de otro día» → search). */
+    searchMeals: (String) -> Flow<List<MealDTO>>,
     onDismiss: () -> Unit,
     onManual: () -> Unit,
     /** Adds meals with this content to [day]; the message is for the Undo snackbar. */
@@ -193,7 +195,7 @@ fun AddFoodSheet(
     val copiedMessage = stringResource(R.string.add_food_copied, formatDateShort(day))
     val templateAppliedMessage = stringResource(R.string.template_applied)
     var barcodeCode by rememberSaveable { mutableStateOf("") }
-    var copySelected by remember { mutableStateOf(setOf<String>()) }
+    var copySelected by remember { mutableStateOf(mapOf<String, MealDTO>()) }
     val photoText by photo.description.collectAsStateWithLifecycle()
     val photos by photo.photos.collectAsStateWithLifecycle()
     val unsaved = addFoodHasUnsavedInput(
@@ -325,6 +327,7 @@ fun AddFoodSheet(
             AddFoodView.COPY -> CopyFromDay(
                 targetDay = day,
                 mealsOn = mealsOn,
+                searchMeals = searchMeals,
                 selected = copySelected,
                 onSelectedChange = { copySelected = it },
             ) { meals ->
@@ -493,32 +496,61 @@ private fun SourceRow(icon: ImageVector, label: String, hint: String, onClick: (
     }
 }
 
+/** Fewer letters than this search nothing (web the same: the server refuses one letter). */
+private const val COPY_SEARCH_MIN_CHARS = 2
+
 @Composable
-private fun CopyFromDay(
+internal fun CopyFromDay(
     targetDay: String,
     mealsOn: (String) -> Flow<List<MealDTO>>,
-    /** Ids of the ticked meals (kept by the sheet so it knows there is something to lose). */
-    selected: Set<String>,
-    onSelectedChange: (Set<String>) -> Unit,
+    /** Meals of any day matching the typed words (`searchMeals` in the core). */
+    searchMeals: (String) -> Flow<List<MealDTO>>,
+    /**
+     * The ticked meals by id (kept by the sheet so it knows there is something to lose). The
+     * meal itself is kept: one ticked in the search results is still copied once the search
+     * is cleared (web the same).
+     */
+    selected: Map<String, MealDTO>,
+    onSelectedChange: (Map<String, MealDTO>) -> Unit,
     onCopy: (List<MealDTO>) -> Unit,
 ) {
     var sourceDay by rememberSaveable { mutableStateOf(addDaysToKey(targetDay, -1)) }
-    val meals by remember(sourceDay) { mealsOn(sourceDay) }.collectAsState(initial = null)
+    var query by rememberSaveable { mutableStateOf("") }
+    val trimmed = query.trim()
+    val searching = trimmed.length >= COPY_SEARCH_MIN_CHARS
+    val meals by remember(sourceDay, searching, trimmed) {
+        if (searching) searchMeals(trimmed) else mealsOn(sourceDay)
+    }.collectAsState(initial = null)
     // Another day: the ticks were for the meals of the previous one.
     fun goTo(newDay: String) {
         sourceDay = newDay
-        onSelectedChange(emptySet())
+        onSelectedChange(emptyMap())
+    }
+    fun toggle(meal: MealDTO) {
+        onSelectedChange(if (meal.id in selected) selected - meal.id else selected + (meal.id to meal))
     }
 
-    DayNavigator(
-        day = sourceDay,
-        isToday = sourceDay == todayKey(),
-        caption = formatDateLong(sourceDay),
-        onPrev = { goTo(addDaysToKey(sourceDay, -1)) },
-        onNext = { goTo(addDaysToKey(sourceDay, 1)) },
-        onToday = { goTo(todayKey()) },
+    CompactField(
+        value = query,
+        onValueChange = { query = it },
+        placeholder = stringResource(R.string.add_food_copy_search_placeholder),
+        leadingIcon = {
+            Icon(Icons.Filled.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        },
+        modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(8.dp))
+    if (!searching) {
+        DayNavigator(
+            day = sourceDay,
+            isToday = sourceDay == todayKey(),
+            caption = formatDateLong(sourceDay),
+            onPrev = { goTo(addDaysToKey(sourceDay, -1)) },
+            onNext = { goTo(addDaysToKey(sourceDay, 1)) },
+            onToday = { goTo(todayKey()) },
+        )
+        Spacer(Modifier.height(8.dp))
+    }
     val list = meals
     // The list area keeps one height whatever the day holds (it scrolls when the day has
     // more meals), so the sheet doesn't resize and the arrows above stay under the thumb
@@ -536,7 +568,7 @@ private fun CopyFromDay(
         when {
             list == null -> Unit
             list.isEmpty() -> Text(
-                stringResource(R.string.add_food_copy_empty),
+                if (searching) stringResource(R.string.add_food_copy_search_empty, trimmed) else stringResource(R.string.add_food_copy_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -555,19 +587,28 @@ private fun CopyFromDay(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .clickable { onSelectedChange(if (checked) selected - meal.id else selected + meal.id) }
+                                .clickable { toggle(meal) }
                                 .padding(end = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Checkbox(checked = checked, onCheckedChange = { onSelectedChange(if (it) selected + meal.id else selected - meal.id) })
-                            Text(
-                                meal.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
+                            Checkbox(checked = checked, onCheckedChange = { toggle(meal) })
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    meal.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                // A search result says its day: it is what the user didn't remember.
+                                if (searching) {
+                                    Text(
+                                        formatDateWeekdayShort(meal.logDate),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                             Text(
                                 "${formatNumber(meal.resolvedCalories)} kcal · ${formatNumber(meal.resolvedProtein, 1)} g",
                                 style = MaterialTheme.typography.labelSmall,
@@ -588,7 +629,7 @@ private fun CopyFromDay(
     )
     Spacer(Modifier.height(8.dp))
     Button(
-        onClick = { onCopy(list.orEmpty().filter { it.id in selected }) },
+        onClick = { onCopy(selected.values.toList()) },
         enabled = selected.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
     ) {

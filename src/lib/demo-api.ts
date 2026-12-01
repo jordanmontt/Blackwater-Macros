@@ -1,3 +1,4 @@
+import { searchMeals } from "./core/meal-search";
 import { buildStatsFromData } from "./core/stats-builder";
 import {
   restoreDemoMeal,
@@ -46,6 +47,8 @@ export const demoApi = {
 
   listMeals: async (from: string, to: string): Promise<MealDTO[]> =>
     listDemoMealsInRange(from, to),
+
+  searchMeals: async (query: string): Promise<MealDTO[]> => searchMeals(listDemoMealsInRange(null, null), query),
 
   createMeal: async (payload: Parameters<typeof createDemoMeal>[0]): Promise<MealDTO> =>
     createDemoMeal(payload),

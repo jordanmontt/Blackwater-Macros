@@ -48,6 +48,7 @@ vi.mock("@/lib/api", () => ({
     deleteTemplate: vi.fn(async () => ({ ok: true as const })),
     restoreTemplate: vi.fn(async () => undefined),
     listWeights: vi.fn(async () => []),
+    searchMeals: vi.fn(async () => [] as MealDTO[]),
     session: vi.fn(async () => ({
       username: "demo",
       isAdmin: false,
@@ -63,7 +64,7 @@ vi.mock("@/lib/api", () => ({
     })),
   } satisfies Pick<
     typeof import("@/lib/api").api,
-    "listMeals" | "listTemplates" | "createMeal" | "reorderMeals" | "deleteMeal" | "restoreMeal" | "createTemplate" | "deleteTemplate" | "restoreTemplate" | "listWeights" | "session"
+    "listMeals" | "listTemplates" | "createMeal" | "reorderMeals" | "deleteMeal" | "restoreMeal" | "createTemplate" | "deleteTemplate" | "restoreTemplate" | "listWeights" | "searchMeals" | "session"
   >,
   errorText: (error: unknown) => (error instanceof Error ? error.message : "error"),
   UNDO_TOAST_MS: 10_000,
@@ -145,6 +146,26 @@ describe("pantalla Hoy", () => {
     // Four labelled macros per row left no room for the name on a phone.
     expect(row).not.toHaveTextContent(t.hoy.carbs);
     expect(screen.getByText(`${t.hoy.carbs} 72 g`)).toBeInTheDocument();
+  });
+
+  it("las notas largas se muestran en dos líneas y un toque las abre o las cierra", async () => {
+    const notes = "- 76 gramos de arroz blanco\n- 63 gramos de papa\n- 186 gramos de chuño\n- 193 gramos de pollo";
+    vi.mocked(api.listMeals).mockImplementation(async () => [
+      { ...meal({ title: "Sajta de pollo", kcal: 900, protein: 60 }), notes },
+    ]);
+    const user = userEvent.setup();
+    render(<HoyPage />);
+
+    const toggle = await screen.findByRole("button", { name: /76 gramos de arroz blanco/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveClass("line-clamp-2");
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(toggle).not.toHaveClass("line-clamp-2");
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
   it("al cambiar de día se cargan las comidas de ese otro día", async () => {
@@ -378,6 +399,47 @@ describe("pantalla Hoy", () => {
     expect(title).not.toHaveAttribute("aria-invalid");
   });
 
+  it("un número que no se entiende («300g») se marca en rojo con su mensaje, no un error genérico", async () => {
+    const user = userEvent.setup();
+    render(<HoyPage />);
+
+    const sheet = await openAddSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: new RegExp(t.addFood.manual) }));
+    const form = await screen.findByRole("dialog", { name: t.meal.newTitle });
+    await user.type(within(form).getByLabelText(t.meal.titleLabel), "Desayuno");
+    await user.type(within(form).getByLabelText(`${t.meal.ingredientsLabel} 1`), "4 huevos");
+    const protein = within(form).getByLabelText(t.meal.proteinPlaceholder);
+    const calories = within(form).getByLabelText(t.meal.caloriesPlaceholder);
+    await user.type(calories, "353");
+    await user.type(protein, "300g");
+
+    await user.click(within(form).getByRole("button", { name: t.meal.save }));
+    expect(within(form).getByRole("alert")).toHaveTextContent(t.meal.invalidNumber);
+    expect(protein).toHaveAttribute("aria-invalid", "true");
+    expect(calories).not.toHaveAttribute("aria-invalid");
+    expect(vi.mocked(api.createMeal)).not.toHaveBeenCalled();
+
+    // Corregirlo quita la marca y el mensaje.
+    await user.clear(protein);
+    await user.type(protein, "30");
+    expect(protein).not.toHaveAttribute("aria-invalid");
+    expect(within(form).queryByRole("alert")).toBeNull();
+  });
+
+  it("guardar sin ningún ingrediente con nombre lo dice con su propio mensaje", async () => {
+    const user = userEvent.setup();
+    render(<HoyPage />);
+
+    const sheet = await openAddSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: new RegExp(t.addFood.manual) }));
+    const form = await screen.findByRole("dialog", { name: t.meal.newTitle });
+    await user.type(within(form).getByLabelText(t.meal.titleLabel), "Desayuno");
+
+    await user.click(within(form).getByRole("button", { name: t.meal.save }));
+    expect(within(form).getByRole("alert")).toHaveTextContent(t.meal.ingredientRequired);
+    expect(vi.mocked(api.createMeal)).not.toHaveBeenCalled();
+  });
+
   it("copia comidas elegidas de otro día al día que se está viendo", async () => {
     const user = userEvent.setup();
     const yesterday = addDaysToKey(todayKey(), -1);
@@ -403,6 +465,42 @@ describe("pantalla Hoy", () => {
     expect(vi.mocked(api.createMeal)).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Tortilla de ayer", logDate: todayKey() }),
     );
+  });
+
+  it("en «Copiar de otro día» se busca una comida por su nombre en todos los días y se copia", async () => {
+    const user = userEvent.setup();
+    const lastWeek = addDaysToKey(todayKey(), -8);
+    vi.mocked(api.searchMeals).mockImplementation(async (query: string) =>
+      query === "sajta"
+        ? [{ ...meal({ title: "Sajta de pollo", kcal: 900, protein: 60 }), id: "old-1", logDate: lastWeek }]
+        : [],
+    );
+    render(<HoyPage />);
+
+    const sheet = await openAddSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: new RegExp(t.addFood.copy) }));
+    await user.type(within(sheet).getByRole("searchbox", { name: t.addFood.copySearch }), "sajta");
+
+    // El resultado dice de qué día es, porque es lo que no se recordaba.
+    const found = await within(sheet).findByRole("checkbox", { name: /Sajta de pollo/ });
+    expect(within(sheet).getByText(formatDateKeyWeekdayShort(lastWeek))).toBeInTheDocument();
+    await user.click(found);
+    await user.click(within(sheet).getByRole("button", { name: "Copiar (1)" }));
+
+    expect(vi.mocked(api.createMeal)).toHaveBeenCalledWith(
+      expect.objectContaining({ title: "Sajta de pollo", logDate: todayKey() }),
+    );
+  });
+
+  it("si la búsqueda no encuentra nada lo dice", async () => {
+    const user = userEvent.setup();
+    render(<HoyPage />);
+
+    const sheet = await openAddSheet(user);
+    await user.click(within(sheet).getByRole("button", { name: new RegExp(t.addFood.copy) }));
+    await user.type(within(sheet).getByRole("searchbox", { name: t.addFood.copySearch }), "zzz");
+
+    expect(await within(sheet).findByText(formatTemplate(t.addFood.copySearchEmpty, { query: "zzz" }))).toBeInTheDocument();
   });
 
   it("al cerrar el formulario con cambios pregunta antes de descartarlos", async () => {

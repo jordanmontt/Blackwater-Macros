@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { formatNumber } from "@/i18n/format";
 import { CSS } from "@dnd-kit/utilities";
@@ -27,6 +28,7 @@ export function MealCard({ meal, onEdit, onSaveAsTemplate, onDelete }: MealCardP
     transition,
     isDragging,
   } = useSortable({ id: meal.id });
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -131,9 +133,15 @@ export function MealCard({ meal, onEdit, onSaveAsTemplate, onDelete }: MealCardP
 
         {meal.notes ? (
           <CardContent className="pt-0 pb-0">
-            <p className="rounded-md bg-muted px-2.5 py-1 text-xs whitespace-pre-line text-muted-foreground">
+            {/* Two lines, so long notes don't make the card huge; a tap shows all of them (Android the same). */}
+            <button
+              type="button"
+              aria-expanded={notesOpen}
+              onClick={() => setNotesOpen((open) => !open)}
+              className={`block w-full cursor-pointer rounded-md bg-muted px-2.5 py-1 text-left text-xs whitespace-pre-line text-muted-foreground${notesOpen ? "" : " line-clamp-2"}`}
+            >
               {meal.notes}
-            </p>
+            </button>
           </CardContent>
         ) : null}
 

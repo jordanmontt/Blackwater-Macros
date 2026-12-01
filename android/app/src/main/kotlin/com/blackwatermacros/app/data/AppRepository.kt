@@ -1,5 +1,7 @@
 package com.blackwatermacros.app.data
 
+import com.blackwatermacros.app.core.MealSearchKey
+import com.blackwatermacros.app.core.searchMeals
 import androidx.room.withTransaction
 import com.blackwatermacros.app.core.BackupContent
 import com.blackwatermacros.app.core.BackupData
@@ -50,6 +52,10 @@ class AppRepository(
 
     fun allMeals(): Flow<List<MealDTO>> =
         db.meals().observeAll().map { rows -> rows.map { it.toDto() } }
+
+    /** «Copiar de otro día» → search: meals of any day matching [query], newest first (core `searchMeals`). */
+    fun searchMeals(query: String): Flow<List<MealDTO>> =
+        allMeals().map { meals -> searchMeals(meals, query) { MealSearchKey(it.logDate, it.title, it.ingredients.map { ingredient -> ingredient.name }) } }
 
     /** Creates ([id] null) or replaces a meal; returns its id. */
     suspend fun saveMeal(id: String?, request: MealRequest): String {

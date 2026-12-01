@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Gradle output (the Android test reports carry their own JavaScript).
+    "android/**/build/**",
   ]),
 ]);
 

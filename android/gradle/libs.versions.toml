@@ -42,6 +42,8 @@ mockwebserver = "4.12.0"
 coroutinesTest = "1.10.2"
 robolectric = "4.14.1"
 androidxTestCore = "1.6.1"
+androidxTestRunner = "1.7.0"
+espresso = "3.7.0"
 
 # Desugaring (java.time on minSdk < 26)
 jdkDesugaring = "2.1.4"
@@ -58,6 +60,8 @@ compose-material-icons = { group = "androidx.compose.material", name = "material
 compose-reorderable = { group = "sh.calvin.reorderable", name = "reorderable", version.ref = "reorderable" }
 compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
+compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 
 # AndroidX
 androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -104,6 +108,10 @@ litertlm = { group = "com.google.ai.edge.litertlm", name = "litertlm-android", v
 coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
+androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
+# Compose's test library brings an Espresso too old for Android 16+ (it calls the removed
+# InputManager.getInstance); the phone tests need a current one.
+androidx-test-espresso = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espresso" }
 retrofit-mock = { group = "com.squareup.retrofit2", name = "retrofit-mock", version.ref = "retrofit" }
 
 [plugins]

@@ -24,7 +24,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -151,11 +156,7 @@ fun MealCard(
 
             if (!meal.notes.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(
-                    text = meal.notes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                MealNotes(meal.notes)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -226,5 +227,22 @@ private fun IngredientCell(text: String, width: androidx.compose.ui.unit.Dp) {
         textAlign = TextAlign.End,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * A meal's notes: two lines with «…», so a long list doesn't make the card huge; a tap
+ * shows all of them and another folds them again (web `MealCard` the same).
+ */
+@Composable
+internal fun MealNotes(notes: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Text(
+        text = notes,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = if (open) Int.MAX_VALUE else 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().clickable { open = !open },
     )
 }

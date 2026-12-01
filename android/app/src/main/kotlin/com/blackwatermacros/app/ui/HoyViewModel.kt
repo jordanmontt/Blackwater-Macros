@@ -91,6 +91,8 @@ class HoyViewModel(
     /** Meals of any day (the «Copiar de otro día» list). */
     fun mealsOn(day: String): Flow<List<MealDTO>> = repository.mealsForDay(day)
 
+    fun searchMeals(query: String): Flow<List<MealDTO>> = repository.searchMeals(query)
+
     /**
      * Adds meals with the content of [sources] (templates or meals from another
      * day) to the current day, and reports their ids so the user can undo.

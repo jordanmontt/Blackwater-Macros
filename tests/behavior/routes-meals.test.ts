@@ -34,6 +34,7 @@ vi.mock("next/headers", () => ({
 
 import { GET as getMeals, POST as postMeal } from "@/app/api/meals/route";
 import { PATCH as reorderMeals } from "@/app/api/meals/reorder/route";
+import { GET as searchMeals } from "@/app/api/meals/search/route";
 import { PATCH as patchMeal, DELETE as deleteMeal } from "@/app/api/meals/[id]/route";
 
 holder.world = createMemoryWorld();
@@ -103,6 +104,29 @@ describe("rutas de comidas", () => {
       );
       const dayBody = await day.json();
       expect(dayBody.meals.map((meal: { id: string }) => meal.id)).toEqual(["m-2"]);
+    });
+  });
+
+  describe("GET /api/meals/search", () => {
+    it("busca entre todas las comidas del usuario por título o ingrediente, la más reciente primero", async () => {
+      authenticate();
+      world!.data.meals.set("m-1", mealRow({ id: "m-1", userId: USER, logDate: "2026-06-14", title: "Cena", ingredients: [{ name: "Queso criollo" }] }));
+      world!.data.meals.set("m-2", mealRow({ id: "m-2", userId: USER, logDate: "2026-06-20", title: "Queso con pan" }));
+      world!.data.meals.set("m-3", mealRow({ id: "m-3", userId: USER, logDate: "2026-06-18", title: "Sajta de pollo" }));
+      world!.data.meals.set("m-4", mealRow({ id: "m-4", userId: OTHER, logDate: "2026-06-21", title: "Queso ajeno" }));
+
+      const res = await searchMeals(new Request("http://test/api/meals/search?q=queso"));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.meals.map((meal: { id: string }) => meal.id)).toEqual(["m-2", "m-1"]);
+    });
+
+    it("rechaza una búsqueda de menos de 2 letras o demasiado larga, y sin sesión", async () => {
+      authenticate();
+      expect((await searchMeals(new Request("http://test/api/meals/search?q=q"))).status).toBe(400);
+      expect((await searchMeals(new Request(`http://test/api/meals/search?q=${"a".repeat(81)}`))).status).toBe(400);
+      holder.authCookie.value = "";
+      expect((await searchMeals(new Request("http://test/api/meals/search?q=queso"))).status).toBe(401);
     });
   });
 

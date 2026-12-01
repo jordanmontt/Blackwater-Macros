@@ -15,6 +15,7 @@ import {
   getDemoSettings,
 } from "@/lib/demo-store";
 import type { MealPayload } from "@/lib/api";
+import { demoApi } from "@/lib/demo-api";
 import { recentFoods, rememberFood, type FoodChoice } from "@/lib/foods/foods-client";
 import { getAiSettings, saveAiSettings } from "@/lib/ai/settings";
 import { applyLanguage, currentLanguage, dictionaryFor } from "@/i18n";
@@ -124,6 +125,13 @@ describe("modo demo local", () => {
     expect(meal.resolvedProtein).toBe(55);
     const found = listDemoMealsInRange(TODAY, TODAY).find((m) => m.id === meal.id);
     expect(found).toBeTruthy();
+  });
+
+  it("buscar una comida por su nombre encuentra las de cualquier día de la demo", async () => {
+    enterDemoMode();
+    const meal = createDemoMeal(mealPayload({ title: "Sajta de pollo" }));
+    const found = await demoApi.searchMeals("sajta");
+    expect(found.map((m) => m.id)).toEqual([meal.id]);
   });
 
   it("editar una comida actualiza sus valores", () => {

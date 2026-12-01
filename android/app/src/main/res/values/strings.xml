@@ -13,8 +13,6 @@
     <string name="total_protein_g">Protein (g)</string>
     <string name="total_carbs_g">Carbs (g)</string>
     <string name="total_fat_g">Fat (g)</string>
-    <string name="error_ingredient_required">Add at least one ingredient with a name.</string>
-    <string name="error_invalid_number">Some numbers are not valid.</string>
     <string name="progress_macros">Macro average</string>
     <string name="progress_split">Calorie split</string>
     <string name="progress_per_logged_day">Average per logged day.</string>

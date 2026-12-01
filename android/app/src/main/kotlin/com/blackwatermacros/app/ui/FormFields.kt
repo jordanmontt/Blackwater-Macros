@@ -69,7 +69,10 @@ internal fun IngredientEditor(
     canRemove: Boolean,
     onRemove: () -> Unit,
     onChange: (IngredientDraft) -> Unit,
+    /** A save was refused for numbers: the ones this row can't read get a red border. */
+    markInvalid: Boolean = false,
 ) {
+    val invalid = { text: String -> markInvalid && item.name.isNotBlank() && isInvalidNumber(text) }
     // The quantity field is as wide as the web's (6rem), growing with the system font size: a
     // quarter of the row left «E.g. 30 g» no room, and the hint wrapped onto two lines.
     val fontScale = LocalDensity.current.fontScale
@@ -104,20 +107,20 @@ internal fun IngredientEditor(
         // The unit stays inside each field («145 kcal»), so a filled-in row still says what each value is.
         Spacer(Modifier.height(5.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DecimalField(item.calories, "0", Modifier.weight(1f), unit = stringResource(R.string.unit_kcal)) { onChange(item.copy(calories = it)) }
-            DecimalField(item.protein, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_protein)) { onChange(item.copy(protein = it)) }
+            DecimalField(item.calories, "0", Modifier.weight(1f), unit = stringResource(R.string.unit_kcal), isError = invalid(item.calories)) { onChange(item.copy(calories = it)) }
+            DecimalField(item.protein, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_protein), isError = invalid(item.protein)) { onChange(item.copy(protein = it)) }
         }
         Spacer(Modifier.height(5.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DecimalField(item.carbs, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_carbs)) { onChange(item.copy(carbs = it)) }
-            DecimalField(item.fat, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_fat)) { onChange(item.copy(fat = it)) }
+            DecimalField(item.carbs, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_carbs), isError = invalid(item.carbs)) { onChange(item.copy(carbs = it)) }
+            DecimalField(item.fat, "0", Modifier.weight(1f), unit = stringResource(R.string.macro_g_fat), isError = invalid(item.fat)) { onChange(item.copy(fat = it)) }
         }
     }
 }
 
 /** Calories / protein / carbs / fat totals for "total only" meals, in that order. */
 @Composable
-internal fun MacroTotalGrid(values: List<String>, onValue: (Int, String) -> Unit) {
+internal fun MacroTotalGrid(values: List<String>, onValue: (Int, String) -> Unit, markInvalid: Boolean = false) {
     val labels = listOf(R.string.total_calories, R.string.total_protein_g, R.string.total_carbs_g, R.string.total_fat_g)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (rowStart in listOf(0, 2)) {
@@ -126,7 +129,7 @@ internal fun MacroTotalGrid(values: List<String>, onValue: (Int, String) -> Unit
                     Column(Modifier.weight(1f)) {
                         FieldLabel(stringResource(labels[i]))
                         Spacer(Modifier.height(6.dp))
-                        DecimalField(values[i], "0", Modifier.fillMaxWidth()) { onValue(i, it) }
+                        DecimalField(values[i], "0", Modifier.fillMaxWidth(), isError = markInvalid && isInvalidNumber(values[i])) { onValue(i, it) }
                     }
                 }
             }
@@ -136,12 +139,20 @@ internal fun MacroTotalGrid(values: List<String>, onValue: (Int, String) -> Unit
 
 /** `unit`: shown at the end inside the field, as the web's `UnitField`; TalkBack reads it with the value. */
 @Composable
-private fun DecimalField(value: String, placeholder: String, modifier: Modifier = Modifier, unit: String? = null, onValue: (String) -> Unit) {
+private fun DecimalField(
+    value: String,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    unit: String? = null,
+    isError: Boolean = false,
+    onValue: (String) -> Unit,
+) {
     CompactField(
         value = value,
         onValueChange = onValue,
         placeholder = placeholder,
         decimal = true,
+        isError = isError,
         modifier = modifier,
         trailingIcon = unit?.let { text ->
             { Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false) }
@@ -327,7 +338,7 @@ internal fun buildFormValue(
     } else {
         totals
     }
-    if (macros.any { it.isNotBlank() && macro(it) == null }) return FormResult.Invalid(R.string.error_invalid_number)
+    if (macros.any(::isInvalidNumber)) return FormResult.Invalid(R.string.error_invalid_number)
     if (mode == WireEntryMode.PER_INGREDIENT && named.isEmpty()) return FormResult.Invalid(R.string.error_ingredient_required)
 
     val totalOnly = mode == WireEntryMode.TOTAL_ONLY
@@ -357,6 +368,9 @@ internal fun buildFormValue(
         ),
     )
 }
+
+/** A typed number the form can't read («300g», «-5»); blank is fine (not entered). */
+internal fun isInvalidNumber(text: String): Boolean = text.isNotBlank() && macro(text) == null
 
 /** Non-negative number or null (blank/invalid). */
 private fun macro(text: String): Double? = parseDecimal(text)?.takeIf { it >= 0 }
